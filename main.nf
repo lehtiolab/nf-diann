@@ -196,7 +196,7 @@ process RunDiaAnalysis {
   tuple val(ids), path(raws, arity: '1..*'), path(lib), path(fasta), val(diannparams)
   
   output:
-  tuple val(ids), path(raws), path('quants/*.quant'), emit: rawquants
+  tuple val(ids), path('quants/*.quant'), emit: quants
   path("${raws[0]}_search_empirical_lib.log"), emit: log
 
   script:
@@ -473,11 +473,13 @@ workflow {
       .map { it.sort({a,b -> a[1].baseName <=> b[1].baseName}) }
       .transpose()
       .collate(2) // id, raw
+      .tap { id_raws }
       .combine(empirical_lib)
       .combine(db_params)
       RunDiaAnalysis(rundia_in)
-      new_raw_quants = RunDiaAnalysis.out.rawquants
-      .map { [it[0], listify(it[1]), listify(it[2])] }
+      new_raw_quants = RunDiaAnalysis.out.quants
+      .join(id_raws)
+      .map { [it[0], listify(it[2]), listify(it[1])] }
       // first sort keys/raw files on raw basename
       .map { it.transpose().sort({a,b -> a[1].baseName <=> b[1].baseName}).transpose() }
       // now sort non-matched quantfiles by basename so they match up
