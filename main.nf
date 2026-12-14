@@ -367,10 +367,12 @@ workflow {
       .toList()
       .map { [it, diann_params] }
 
-    diann_in
+    all_raws_to_emp_lib = diann_in
     .filter { infiles[it[0]].create_lib as Integer == 1 }
+    .toList()
+    .map { it.sort({a,b -> a[0] <=> b[0]}) } // [[1, file], [2, file], ...]
+    .flatMap() // flattens only one level // [1, file]
     .map { it[1] } // only need file for library, not id
-    .set { all_raws_to_emp_lib }
 
     if (batchsize) {
       // Collate into batches if applicable
